@@ -2,6 +2,7 @@
   'use strict';
 
   const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+  const DEFAULT_LOCAL_API = 'http://127.0.0.1:8787';
   const EXT_MAP = {
     '.pdf': 'pdf',
     '.docx': 'docx',
@@ -47,6 +48,16 @@
       };
     }
     return { ok: true, format, error: null };
+  }
+
+  function getApiCandidateBases(locationLike) {
+    const loc = locationLike || (typeof window !== 'undefined' ? window.location : null);
+    const proto = loc && typeof loc.protocol === 'string' ? loc.protocol.toLowerCase() : '';
+    const origin = loc && typeof loc.origin === 'string' ? loc.origin.replace(/\/+$/, '') : '';
+    if ((proto === 'http:' || proto === 'https:') && origin && origin !== 'null') {
+      return origin === DEFAULT_LOCAL_API ? [DEFAULT_LOCAL_API] : [origin, DEFAULT_LOCAL_API];
+    }
+    return [DEFAULT_LOCAL_API];
   }
 
   function encodeTextBase64(text) {
@@ -163,6 +174,8 @@
       fileByteSize: 0,
       textContent: '',
       kbAvailable: true,
+      apiBase: '',
+      apiConnected: false,
       lastCostSnapshot: null,
       inFlightController: null,
     };
@@ -267,14 +280,26 @@
     }
 
     async function refreshHealth() {
-      try {
-        const resp = await fetch('/v1/health');
-        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-        const health = await resp.json();
-        applyHealth(health);
-      } catch (_err) {
-        applyHealth(null);
+      const candidates = getApiCandidateBases();
+      for (const base of candidates) {
+        try {
+          const resp = await fetch(`${base}/v1/health`);
+          if (!resp.ok) continue;
+          const ct = String(resp.headers.get('content-type') || '').toLowerCase();
+          if (!ct.includes('application/json')) continue;
+          const health = await resp.json();
+          if (!health || health.service !== 'study-solver') continue;
+          state.apiBase = base;
+          state.apiConnected = true;
+          applyHealth(health);
+          return true;
+        } catch (_err) {
+          // Tenta o próximo endpoint candidato
+        }
       }
+      state.apiConnected = false;
+      applyHealth(null);
+      return false;
     }
 
     function renderCostTable(snapshot) {
@@ -303,9 +328,12 @@
     }
 
     async function refreshCosts() {
+      const base = state.apiBase || DEFAULT_LOCAL_API;
       try {
-        const resp = await fetch('/v1/costs?limit=25&days=30');
+        const resp = await fetch(`${base}/v1/costs?limit=25&days=30`);
         if (!resp.ok) return;
+        const ct = String(resp.headers.get('content-type') || '').toLowerCase();
+        if (!ct.includes('application/json')) return;
         renderCostTable(await resp.json());
       } catch (_err) {
         // Ignorado silenciosamente se API indisponível
@@ -413,16 +441,25 @@
       cancelBtn.hidden = false;
 
       try {
-        const resp = await fetch('/v1/process', {
+        if (!state.apiConnected) {
+          await refreshHealth();
+        }
+        const base = state.apiBase || DEFAULT_LOCAL_API;
+        const resp = await fetch(`${base}/v1/process`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
           signal: controller.signal,
         });
+        const ct = String(resp.headers.get('content-type') || '').toLowerCase();
+        if (!ct.includes('application/json')) {
+          throw new Error('Servidor da API não respondeu em JSON. Abra http://127.0.0.1:8787 ou verifique se cli.main serve está rodando.');
+        }
         const body = await resp.json();
         if (!resp.ok) {
           throw new Error(body.message || body.error_code || `HTTP ${resp.status}`);
         }
+        state.apiConnected = true;
         renderResults(body);
         await refreshCosts();
       } catch (err) {
@@ -530,8 +567,10 @@
 
   const exported = {
     MAX_UPLOAD_BYTES,
+    DEFAULT_LOCAL_API,
     detectInputFormat,
     validateUploadFile,
+    getApiCandidateBases,
     encodeTextBase64,
     arrayBufferToBase64,
     base64ToUint8Array,

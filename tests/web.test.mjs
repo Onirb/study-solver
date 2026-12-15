@@ -54,3 +54,21 @@ test('web/index.html is minimal, standalone, and decoupled from computational-sc
   assert.doesNotMatch(html, /useSchemaCheck/);
   assert.doesNotMatch(html, /apiUrl/);
 });
+
+test('web/app.js resolves API base for Live Preview fallback and web/styles.css honors [hidden]', () => {
+  assert.deepEqual(
+    app.getApiCandidateBases({ protocol: 'http:', origin: 'http://127.0.0.1:3002' }),
+    ['http://127.0.0.1:3002', 'http://127.0.0.1:8787'],
+  );
+  assert.deepEqual(
+    app.getApiCandidateBases({ protocol: 'http:', origin: 'http://127.0.0.1:8787' }),
+    ['http://127.0.0.1:8787'],
+  );
+  assert.deepEqual(
+    app.getApiCandidateBases({ protocol: 'file:', origin: 'null' }),
+    ['http://127.0.0.1:8787'],
+  );
+
+  const css = fs.readFileSync(path.join(ROOT, 'web', 'styles.css'), 'utf-8');
+  assert.match(css, /\[hidden\]\s*\{\s*display:\s*none\s*!important;\s*\}/);
+});
