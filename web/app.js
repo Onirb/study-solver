@@ -154,6 +154,62 @@
       .replace(/"/g, '&quot;');
   }
 
+  const SYMBOLIC_CHARS_RE = /^[0-9a-zA-Z_+\-*/^().,\s\\{}]+$/;
+  const SYMBOLIC_OP_OR_FN_RE = /(?:\^|\*|\/|\\|\b(?:sin|cos|tan|ln|log|sqrt|exp)\()/;
+  const MATH_WORD_ALLOW = new Set(['sin', 'cos', 'tan', 'sec', 'csc', 'cot', 'ln', 'log', 'sqrt', 'exp', 'pi', 'e']);
+  const AST_WRAPPERS = ['partial(', 'partial_sym(', 'diff(', 'diff_sym(', 'quad('];
+
+  function isAstWrapper(expr) {
+    const s = String(expr || '').trim().toLowerCase();
+    return AST_WRAPPERS.some((p) => s.startsWith(p));
+  }
+
+  function looksLikeSymbolicMath(text) {
+    const cleaned = String(text ?? '').trim();
+    if (!cleaned || !SYMBOLIC_CHARS_RE.test(cleaned)) return false;
+    if (!SYMBOLIC_OP_OR_FN_RE.test(cleaned)) return false;
+    const words = cleaned.match(/[a-zA-Z]+/g) || [];
+    for (const w of words) {
+      if (w.length >= 4 && !MATH_WORD_ALLOW.has(w.toLowerCase())) return false;
+    }
+    return true;
+  }
+
+  function formatSymbolicMathLatex(expr) {
+    let s = String(expr).trim().replace(/\*\*/g, '^');
+    s = s.replace(/(^|[^\\])\b(sin|cos|tan|ln|log|exp)\(/g, '$1\\$2(');
+    s = s.replace(/([0-9a-zA-Z)])\s*\*\s*(\\)/g, '$1 $2');
+    s = s.replace(/(\d)\s*\*\s*([a-zA-Z(])/g, '$1$2');
+    s = s.replace(/([a-zA-Z)])\s*\*\s*([a-zA-Z(])/g, '$1 $2');
+    s = s.replace(/\s*\*\s*/g, ' \\cdot ');
+    return s;
+  }
+
+  function formatMathAnswerHtml(answerValue, unit) {
+    const unitHtml = unit ? ` ${escapeHtml(unit)}` : '';
+    if (typeof answerValue === 'string' && looksLikeSymbolicMath(answerValue)) {
+      return `<strong>$${escapeHtml(formatSymbolicMathLatex(answerValue))}$</strong>${unitHtml}`;
+    }
+    return `<strong>${escapeHtml(answerValue)}${unitHtml}</strong>`;
+  }
+
+  function renderMathInContainer(el) {
+    if (!el || typeof window === 'undefined' || typeof window.renderMathInElement !== 'function') return;
+    try {
+      window.renderMathInElement(el, {
+        delimiters: [
+          { left: '$$', right: '$$', display: true },
+          { left: '$', right: '$', display: false },
+          { left: '\\[', right: '\\]', display: true },
+          { left: '\\(', right: '\\)', display: false },
+        ],
+        throwOnError: false,
+      });
+    } catch (_err) {
+      // Fallback silencioso para LaTeX cru se KaTeX estiver indisponível offline
+    }
+  }
+
   function triggerBlobDownload(bytes, filename, mimeType) {
     const blob = new Blob([bytes], { type: mimeType || 'application/octet-stream' });
     const url = URL.createObjectURL(blob);
@@ -366,7 +422,10 @@
         const st = item.verification_status || 'unverified';
         const pillClass = st === 'verified' ? 'ok' : st === 'mismatch' ? 'bad' : 'warn';
         const pillLabel = st === 'verified' ? 'Verificado' : st === 'mismatch' ? 'Divergente' : 'Revisar';
-        const unit = item.unit ? ` ${escapeHtml(item.unit)}` : '';
+        const formulaHtml =
+          item.formula_used && !isAstWrapper(item.formula_used)
+            ? `<div class="formulaBlock">$$${escapeHtml(String(item.formula_used).replace(/\*\*/g, '^'))}$$</div>`
+            : '';
         const stepsHtml =
           Array.isArray(item.steps) && item.steps.length
             ? `<ol>${item.steps.map((s) => `<li>${escapeHtml(s)}</li>`).join('')}</ol>`
@@ -377,7 +436,8 @@
           `<div class="rowBetween"><h3>${escapeHtml(item.question_id)} · ${escapeHtml(item.topic)}</h3>` +
           `<span class="pill ${pillClass}">${pillLabel}</span></div>` +
           `<p class="solutionStatement">${escapeHtml(item.statement_summary)}</p>` +
-          `<div class="answerBanner">Resposta: <strong>${escapeHtml(item.answer_value)}${unit}</strong>` +
+          formulaHtml +
+          `<div class="answerBanner">Resposta: ${formatMathAnswerHtml(item.answer_value, item.unit)}` +
           (item.computed_value !== null && item.computed_value !== undefined
             ? ` <span style="color:var(--muted);font-size:13px">(AST: ${escapeHtml(item.computed_value)})</span>`
             : '') +
@@ -390,6 +450,7 @@
 
       section.innerHTML = html;
       section.hidden = false;
+      renderMathInContainer(section);
 
       $('rawTexBox').textContent = gen && gen.latex_source ? gen.latex_source : '% Sem código .tex disponível.';
       $('rawJsonBox').textContent = JSON.stringify(res, null, 2);
@@ -577,6 +638,7 @@
     buildAutoProcessPayload,
     summarizeCostSnapshot,
     formatProviderStatus,
+    formatMathAnswerHtml,
     initBrowserUI,
   };
 

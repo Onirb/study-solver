@@ -190,3 +190,48 @@ def test_latex_prose_renders_inline_and_bare_math_without_breaking_percent(monke
     assert r"$x \neq 0$ com 100\% de rigor." in tex
     assert r"$\mathbb{R}$ $\setminus \{0\}$" in tex
     assert r"$\cos(x)$" in tex
+    assert r"$(x^2 \cos(x) - 2x \sin(x)) / x^4$" in tex
+
+
+def test_latex_builder_formats_symbolic_answers_as_math_and_keeps_numbers_texttt(monkeypatch):
+    monkeypatch.setenv("LATEX_ENGINE", "none")
+    items = [
+        SolvedItem(
+            question_id="1",
+            topic="Derivadas",
+            statement_summary="Derive f(x) = 4x^3 - 3x^2 + 2x - 5",
+            answer_value="12*x^2 - 6*x + 2",
+            confidence=1.0,
+            verification_status="verified",
+        ),
+        SolvedItem(
+            question_id="2",
+            topic="Física",
+            statement_summary="Energia",
+            answer_value=50.0,
+            unit="J",
+            confidence=1.0,
+            verification_status="verified",
+        ),
+    ]
+    summary = PostProcessSummary(
+        verified_count=2,
+        mismatch_count=0,
+        unverified_count=0,
+        min_confidence=1.0,
+        needs_human_review=False,
+        review_reasons=[],
+    )
+    gen = build_output_document(
+        output_format="tex",
+        request_id="req-symbolic-ans",
+        source_filename="lista.pdf",
+        task_type="physics_math_solver",
+        provider_used="gemini",
+        solved_items=items,
+        extracted_fields=[],
+        postprocessing=summary,
+    )
+    assert gen is not None and gen.latex_source is not None
+    assert r"\textbf{Resposta:} $12x^2 - 6x + 2$" in gen.latex_source
+    assert r"\textbf{Resposta:} \texttt{50.0 J}" in gen.latex_source

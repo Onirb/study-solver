@@ -181,6 +181,40 @@ def _format_math_for_latex(expr: str) -> str:
     return re.sub(r"([#$%&])", r"\\\1", normalized)
 
 
+_SYMBOLIC_CHARS_RE = re.compile(r"^[0-9a-zA-Z_+\-*/^().,\s\\{}]+$")
+_MATH_WORD_ALLOW = frozenset({"sin", "cos", "tan", "sec", "csc", "cot", "ln", "log", "sqrt", "exp", "pi", "e"})
+_SYMBOLIC_OP_OR_FN_RE = re.compile(r"(?:\^|\*|/|\\|\b(?:sin|cos|tan|ln|log|sqrt|exp)\()")
+
+
+def _looks_like_symbolic_math(text: str) -> bool:
+    cleaned = text.strip()
+    if not cleaned or not _SYMBOLIC_CHARS_RE.match(cleaned):
+        return False
+    if not _SYMBOLIC_OP_OR_FN_RE.search(cleaned):
+        return False
+    words = re.findall(r"[a-zA-Z]+", cleaned)
+    for w in words:
+        if len(w) >= 4 and w.lower() not in _MATH_WORD_ALLOW:
+            return False
+    return True
+
+
+def _format_symbolic_answer_math(expr: str) -> str:
+    s = str(expr).strip().replace("**", "^")
+    s = re.sub(r"(?<!\\)\b(sin|cos|tan|ln|log|exp)\(", r"\\\1(", s)
+    s = re.sub(r"([0-9a-zA-Z)])\s*\*\s*(\\)", r"\1 \2", s)
+    s = re.sub(r"(\d)\s*\*\s*([a-zA-Z(])", r"\1\2", s)
+    s = re.sub(r"([a-zA-Z)])\s*\*\s*([a-zA-Z(])", r"\1 \2", s)
+    s = re.sub(r"\s*\*\s*", r" \\cdot ", s)
+    return re.sub(r"(?<!\\)([#$%&])", r"\\\1", s)
+
+
+def _format_answer_latex(answer_value: float | str, unit_str: str) -> str:
+    if isinstance(answer_value, str) and _looks_like_symbolic_math(answer_value):
+        return rf"${_format_symbolic_answer_math(answer_value)}${_escape_latex(unit_str)}"
+    return rf"\texttt{{{_escape_latex(str(answer_value) + unit_str)}}}"
+
+
 def _build_lines(
     *,
     request_id: str,
@@ -294,8 +328,9 @@ def render_latex_source(
                     doc_lines.append(rf"  \item {_render_latex_prose(step)}")
                 doc_lines.append(r"\end{enumerate}")
 
+            answer_tex = _format_answer_latex(item.answer_value, unit_str)
             doc_lines.append(
-                rf"\textbf{{Resposta:}} \texttt{{{_escape_latex(str(item.answer_value) + unit_str)}}} "
+                rf"\textbf{{Resposta:}} {answer_tex} "
                 rf"(\textit{{status}}: \texttt{{{_escape_latex(item.verification_status)}}}, "
                 rf"confiança: {item.confidence:.2f})\\"
             )

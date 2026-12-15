@@ -1,49 +1,55 @@
 # Study Solver
 
-Aplicação E2E para resolução passo a passo de questões e listas de Cálculo, Física e Matemática com:
+Aplicação E2E para estudo e resolução passo a passo de listas e questões de Cálculo, Física e Matemática com verificação simbólica/numérica e exportação em PDF via LaTeX.
 
-- Leitura multi-formato (`PDF`, imagens `PNG/JPG/WEBP`, `DOCX`, `MD`, `TXT`, `TEX`) via PyMuPDF e `python-docx`.
-- Recuperação RAG offline em SQLite FTS5 (`runs/calculo_kb/knowledge.sqlite`).
-- Roteamento automático (`provider="auto"`) apenas entre provedores disponíveis na máquina/ambiente:
-  - `gemini` (`GEMINI_API_KEY`)
-  - `groq` (`GROQ_API_KEY`)
-  - `openrouter` (`OPENROUTER_API_KEY`)
-  - `ollama` local (`http://127.0.0.1:11434`, ex.: `phi4-mini:3.8b`)
-  - `openai` (`OPENAI_API_KEY`)
-  - `mock` determinístico como último fallback.
-- Coerção tolerante de saída JSON + reparo de barras LaTeX + verificação matemática AST (`eval`, `diff`, `partial`, `quad`, `diff_sym`, `partial_sym`).
-- Geração automática de caderno `.tex` e compilação nativa em `.pdf` via MiKTeX (`xelatex`/`pdflatex`, com fallback PyMuPDF Story).
-- Telemetria de custos e quotas em tempo real em SQLite (`runs/telemetry/usage_costs.sqlite`), fora do Git.
-- Interface web enxuta em `web/` servida diretamente em `http://127.0.0.1:8787`.
+## Principais recursos
 
-## Uso rápido (Windows / PowerShell)
+- **Leitura multi-formato**: `PDF` (nativo e escaneado), imagens (`PNG`, `JPG`, `WEBP`), `DOCX`, `MD`, `TXT` e `TEX` via PyMuPDF e `python-docx`.
+- **Roteamento automático (`provider="auto"`)**: descobre dinamicamente apenas provedores configurados com chave (`GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `OPENAI_API_KEY`) e o daemon local `ollama` (`http://127.0.0.1:11434`), com `mock` determinístico como último fallback.
+- **RAG offline em SQLite FTS5**: consulta automática em `runs/calculo_kb/knowledge.sqlite` (quando presente) com citações `[KB:...]`.
+- **Verificação matemática AST**: confere expressões numéricas (`eval`, `diff`, `partial`, `quad`) e derivadas simbólicas (`diff_sym`, `partial_sym`) por diferenças finitas antes de aprovar a resposta.
+- **Interface web enxuta (`web/`)**: upload por arrastar/colar, renderização matemática com KaTeX (degradação limpa offline), foco opcional, botões diretos para baixar PDF e `.tex`, e gaveta discreta de custos/quotas em tempo real (`/v1/costs`).
+- **Compilação `.tex → PDF`**: usa `xelatex`/`pdflatex` (MiKTeX/TeX Live) quando instalado e cai com segurança para `pymupdf_story_fallback` se não houver compilador LaTeX no ambiente.
+
+## Configuração rápida (Windows / PowerShell)
 
 ```powershell
-# 1) Ativar ambiente local e iniciar o servidor (com auto-descoberta de Ollama/APIs e RAG)
-.\.venv\Scripts\python.exe -m cli.main serve --port 8787 --kb-path runs\calculo_kb\knowledge.sqlite --cost-db-path runs\telemetry\usage_costs.sqlite
-```
+# 1) Criar ambiente virtual e instalar dependências
+py -3.12 -m venv .venv
+.\.venv\Scripts\pip.exe install -r requirements.txt pytest
 
-Abra `http://127.0.0.1:8787` no navegador, arraste seu PDF/imagem ou cole a questão e clique em **Resolver**.
+# 2) Configurar variáveis opcionais (nunca versionar chaves)
+Copy-Item .env.example .env
+# Exemplo na sessão atual para Gemini ou Ollama:
+$env:GEMINI_API_KEY = "SUA_CHAVE_AQUI"
+
+# 3) Iniciar servidor local + interface web (http://127.0.0.1:8787)
+.\.venv\Scripts\python.exe -m cli.main serve --port 8787
+```
 
 ## Comandos da CLI
 
 ```powershell
-# Resolver arquivo localmente com Ollama ou modo automático
+# Resolver documento usando roteamento automático + RAG + saída PDF
 .\.venv\Scripts\python.exe -m cli.main run caminho\lista.pdf --provider auto --use-rag --output-format pdf --save-doc saida.pdf
 
-# Ver estatísticas da base RAG SQLite FTS5
-.\.venv\Scripts\python.exe -m cli.main kb-stats --kb-path runs\calculo_kb\knowledge.sqlite
+# Ingerir materiais de estudo (PDF/DOCX/MD/TEX/JSON) na base SQLite FTS5
+.\.venv\Scripts\python.exe -m cli.main ingest pasta_materiais --kb-path runs\calculo_kb\knowledge.sqlite --discipline calculo_2
 
-# Ver tabela de custos e quotas em tempo real
+# Consultar estatísticas do RAG e tabela de custos/quotas
+.\.venv\Scripts\python.exe -m cli.main kb-stats --kb-path runs\calculo_kb\knowledge.sqlite
 .\.venv\Scripts\python.exe -m cli.main costs
 
 # Avaliar suíte reservada de questões
 .\.venv\Scripts\python.exe -m cli.main eval runs\calculo_kb\eval_calculo2_real.json --kb-path runs\calculo_kb\knowledge.sqlite --use-rag --provider auto
 ```
 
-## Testes
+## Privacidade, dados locais e CI
 
-```powershell
-.\.venv\Scripts\python.exe -m pytest tests -v
-node --test tests/web.test.mjs
-```
+- `.gitignore` exclui `.venv/`, `.env*`, `runs/`, `base/` e qualquer arquivo `*.sqlite*` ou `*.db`.
+- O log JSON (`SafeJsonLogger`) e o banco de custos (`usage_costs.sqlite`) registram apenas metadados técnicos e contagens de tokens/custos, sem corpo de documento ou chaves de API.
+- O workflow em `.github/workflows/ci.yml` executa `pytest tests -v` (Python 3.12) e `node --test tests/web.test.mjs` (Node 22) a cada push ou pull request em `main`.
+
+## Licença
+
+[MIT](LICENSE)

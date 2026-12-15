@@ -72,3 +72,14 @@ test('web/app.js resolves API base for Live Preview fallback and web/styles.css 
   const css = fs.readFileSync(path.join(ROOT, 'web', 'styles.css'), 'utf-8');
   assert.match(css, /\[hidden\]\s*\{\s*display:\s*none\s*!important;\s*\}/);
 });
+
+test('web/app.js formats symbolic answers for KaTeX and web/index.html loads KaTeX auto-render', () => {
+  assert.equal(app.formatMathAnswerHtml('12*x^2 - 6*x + 2', null), '<strong>$12x^2 - 6x + 2$</strong>');
+  assert.equal(app.formatMathAnswerHtml('2*x*sin(x) + x^2*cos(x)', null), '<strong>$2x \\sin(x) + x^2 \\cos(x)$</strong>');
+  assert.equal(app.formatMathAnswerHtml(12, 'J'), '<strong>12 J</strong>');
+  assert.equal(app.formatMathAnswerHtml('Revisar trecho manualmente', null), '<strong>Revisar trecho manualmente</strong>');
+
+  const html = fs.readFileSync(path.join(ROOT, 'web', 'index.html'), 'utf-8');
+  assert.match(html, /katex\.min\.css/);
+  assert.match(html, /auto-render\.min\.js/);
+});
