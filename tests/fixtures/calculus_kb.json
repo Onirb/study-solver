@@ -1,0 +1,68 @@
+[
+  {
+    "entry_id": "kb_calc1_limites",
+    "discipline": "calculo_1",
+    "topic": "limites",
+    "title": "Limites com indeterminação 0/0",
+    "body": "Quando a substituição direta produz 0/0 em quociente polinomial ou com radicais, fatore numerador e denominador ou multiplique pelo conjugado antes de avaliar o limite.",
+    "instructional_guidance": "Simplifique o fator comum (x - a) antes de substituir x = a.",
+    "common_mistakes": "Concluir que o limite não existe apenas porque o denominador se anula em x = a.",
+    "formula_hints": "(x^2 - a^2) / (x - a) = x + a para x != a",
+    "split": "rag"
+  },
+  {
+    "entry_id": "kb_calc1_derivadas",
+    "discipline": "calculo_1",
+    "topic": "derivadas",
+    "title": "Regra do tombo e inclinação da reta tangente",
+    "body": "Para f(x) = c * x^n, a derivada é f'(x) = c * n * x^(n-1). O coeficiente angular da reta tangente em x = x0 é o valor de f'(x0).",
+    "instructional_guidance": "Derive simbolicamente primeiro e só depois substitua o ponto x0.",
+    "common_mistakes": "Substituir x0 antes de derivar ou esquecer de subtrair 1 do expoente.",
+    "formula_hints": "d/dx (c * x^n) = c * n * x^(n-1)",
+    "split": "rag"
+  },
+  {
+    "entry_id": "kb_calc1_integrais",
+    "discipline": "calculo_1",
+    "topic": "integrais",
+    "title": "Teorema Fundamental do Cálculo e integral definida",
+    "body": "Se F'(x) = f(x) em [a, b], então a integral definida de f(x) em [a, b] vale F(b) - F(a). Regiões com f(x) < 0 contribuem negativamente para a integral líquida.",
+    "instructional_guidance": "Encontre a primitiva F(x) e subtraia F(b) - F(a) na ordem dos limites dados.",
+    "common_mistakes": "Esquecer o fator 1/(n+1) na primitiva de x^n ou confundir integral líquida com área geométrica.",
+    "formula_hints": "int_a^b x^n dx = (b^(n+1) - a^(n+1)) / (n + 1)",
+    "split": "rag"
+  },
+  {
+    "entry_id": "kb_calc2_cadeia",
+    "discipline": "calculo_2",
+    "topic": "regra_da_cadeia",
+    "title": "Regra da cadeia em duas variáveis intermediárias",
+    "body": "Quando L(x, y) depende de x(t) e y(t), a derivada total dL/dt é a soma das contribuições pelos dois caminhos: (∂L/∂x)(dx/dt) + (∂L/∂y)(dy/dt).",
+    "instructional_guidance": "Calcule separadamente a parcela via x(t) e a parcela via y(t) antes de somá-las.",
+    "common_mistakes": "Derivar apenas em relação a uma variável intermediária ou errar o sinal de cos/sen.",
+    "formula_hints": "dL/dt = (∂L/∂x)(dx/dt) + (∂L/∂y)(dy/dt)",
+    "split": "rag"
+  },
+  {
+    "entry_id": "kb_calc2_gradiente",
+    "discipline": "calculo_2",
+    "topic": "derivada_direcional",
+    "title": "Vetor gradiente e derivada direcional máxima",
+    "body": "Para uma superfície z = f(x, y) diferenciável, o vetor gradiente ∇z = (∂z/∂x, ∂z/∂y) aponta na direção de maior aclive e sua norma ||∇z|| é a inclinação máxima.",
+    "instructional_guidance": "Calcule as parciais ∂z/∂x e ∂z/∂y no ponto (x0, y0) e obtenha ||∇z|| = sqrt((∂z/∂x)^2 + (∂z/∂y)^2).",
+    "common_mistakes": "Usar vetor direção sem normalizar ||u|| = 1 ou somar as derivadas parciais diretamente sem raiz quadrada.",
+    "formula_hints": "D_u z = grad(z) . u ; max D_u z = ||grad(z)||",
+    "split": "rag"
+  },
+  {
+    "entry_id": "kb_fisica_ohm",
+    "discipline": "fisica",
+    "topic": "eletricidade",
+    "title": "Primeira Lei de Ohm em circuitos resistivos",
+    "body": "Em um resistor ôhmico de resistência R atravessado por corrente constante I, a diferença de potencial é V = R * I em unidades SI.",
+    "instructional_guidance": "Converta miliamperes ou quilo-ohms para SI antes de multiplicar.",
+    "common_mistakes": "Dividir R por I em vez de multiplicar V = R * I.",
+    "formula_hints": "V = R * I",
+    "split": "rag"
+  }
+]

@@ -1,0 +1,46 @@
+service: doc-pipeline
+frameworkVersion: '3'
+
+provider:
+  name: aws
+  runtime: python3.12
+  region: ${opt:region, 'us-east-1'}
+  stage: ${opt:stage, 'dev'}
+  memorySize: 1024
+  timeout: 900
+  logRetentionInDays: 14
+  environment:
+    STAGE: ${self:provider.stage}
+    DEFAULT_PROVIDER: ${self:custom.env.DEFAULT_PROVIDER}
+    ENABLE_FALLBACK: ${self:custom.env.ENABLE_FALLBACK}
+    FALLBACK_CHAIN: ${self:custom.env.FALLBACK_CHAIN}
+    HANDLER_TIMEOUT_S: ${self:custom.env.HANDLER_TIMEOUT_S}
+    MAX_INPUT_BYTES: ${self:custom.env.MAX_INPUT_BYTES}
+    GEMINI_MODEL: ${self:custom.env.GEMINI_MODEL}
+    OPENAI_MODEL: ${self:custom.env.OPENAI_MODEL}
+    GEMINI_API_KEY: ${env:GEMINI_API_KEY, ''}
+    OPENAI_API_KEY: ${env:OPENAI_API_KEY, ''}
+    COST_TABLE_NAME: ${self:custom.env.COST_TABLE_NAME}
+    COST_DB_PATH: ${self:custom.env.COST_DB_PATH}
+    BILLING_TIER: ${self:custom.env.BILLING_TIER}
+
+custom:
+  env: ${file(env/${self:provider.stage}.yml)}
+
+package:
+  individually: true
+  patterns:
+    - '!./**'
+    - 'src/**'
+    - 'requirements.txt'
+
+functions:
+  processDocument:
+    handler: src.handlers.lambda_handler.handler
+    description: Leitura documental multi-formato, roteamento LLM com fallback, validacao estruturada e saida opcional em Base64.
+    events:
+      - http:
+          path: v1/process
+          method: post
+          private: true
+          cors: true

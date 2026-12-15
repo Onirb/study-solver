@@ -1,0 +1,50 @@
+[
+  {
+    "case_id": "eval_c1_der_01",
+    "discipline": "calculo_1",
+    "topic": "derivadas",
+    "prompt_text": "Calcule a derivada de f(x) = 3*x^4 no ponto x = 2.",
+    "expected_value": 96.0,
+    "tolerance": 0.001
+  },
+  {
+    "case_id": "eval_c1_int_01",
+    "discipline": "calculo_1",
+    "topic": "integrais",
+    "prompt_text": "Calcule a integral definida de f(x) = x^2 de 0 até 3.",
+    "expected_value": 9.0,
+    "tolerance": 0.001
+  },
+  {
+    "case_id": "eval_c2_grad_01",
+    "discipline": "calculo_2",
+    "topic": "derivada_direcional",
+    "prompt_text": "Determine a norma do gradiente da superfície z = x^2 + y^2 no ponto (3, 4).",
+    "expected_value": 10.0,
+    "tolerance": 0.001
+  },
+  {
+    "case_id": "eval_c2_cadeia_01",
+    "discipline": "calculo_2",
+    "topic": "regra_da_cadeia",
+    "prompt_text": "Para x(t)=cos(t), y(t)=sen(t) e L = x^2 + 3*y^2, calcule dL/dt no instante t = 0.785398.",
+    "expected_value": 2.0,
+    "tolerance": 0.001
+  },
+  {
+    "case_id": "eval_fis_ke_01",
+    "discipline": "fisica",
+    "topic": "energia_cinetica",
+    "prompt_text": "Um bloco de massa m = 4 kg move-se com v = 5 m/s. Calcule a energia cinética.",
+    "expected_value": 50.0,
+    "tolerance": 0.001
+  },
+  {
+    "case_id": "eval_fis_ohm_01",
+    "discipline": "fisica",
+    "topic": "eletricidade",
+    "prompt_text": "Resistor com R = 12 ohm percorrido por corrente I = 2.5 A. Calcule a tensão.",
+    "expected_value": 30.0,
+    "tolerance": 0.001
+  }
+]

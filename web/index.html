@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Study Solver</title>
+<link rel="stylesheet" href="styles.css">
+<body>
+<div class="appShell">
+  <header class="topBar">
+    <div class="brandGroup">
+      <span class="brandTitle">Study Solver</span>
+      <span id="statusPill" class="pill">Conectando...</span>
+      <span id="kbBadge" class="pill" hidden></span>
+    </div>
+    <button type="button" id="openDrawerBtn" class="btnGhost">Custos e ajustes</button>
+  </header>
+
+  <main>
+    <section class="card" aria-label="Enviar questão ou documento">
+      <div id="dropZone" class="dropZone">
+        <div>Arraste um arquivo (<code>PDF</code>, <code>imagem</code>, <code>DOCX</code>, <code>MD</code> ou <code>TEX</code>) ou selecione abaixo</div>
+        <input id="fileInput" type="file" accept=".pdf,.docx,.md,.markdown,.txt,.tex,.png,.jpg,.jpeg,.webp" aria-label="Selecionar arquivo para resolver">
+        <div id="fileChipContainer"></div>
+      </div>
+
+      <div class="promptBlock">
+        <div class="promptHeader">
+          <label for="textInput">Ou cole / digite uma questão</label>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" id="presetCalc2" class="btnGhost">Exemplo Cálculo 2</button>
+            <button type="button" id="presetPhysics" class="btnGhost">Exemplo Física</button>
+          </div>
+        </div>
+        <textarea id="textInput" class="questionBox" spellcheck="false" placeholder="Ex.: Para G(x,y) = x^2 y^3 - 2xy, calcule as derivadas parciais no ponto (1, 2)..."></textarea>
+      </div>
+
+      <div class="actionRow">
+        <input id="focusInput" class="focusInput" type="text" placeholder="Foco opcional (ex.: resolver só a questão 4)">
+        <button type="button" id="cancelBtn" class="btnGhost" hidden>Cancelar</button>
+        <button type="button" id="solveBtn" class="btnPrimary">Resolver</button>
+      </div>
+
+      <div id="errorBox" class="alertBox" role="alert" hidden></div>
+    </section>
+
+    <section id="resultsSection" class="resultsSection" aria-live="polite" hidden></section>
+  </main>
+</div>
+
+<aside id="settingsDrawer" class="drawerBackdrop" hidden aria-label="Custos e ajustes">
+  <div class="drawerPanel">
+    <div class="rowBetween">
+      <h2 style="margin:0;font-size:17px">Custos e ajustes</h2>
+      <button type="button" id="closeDrawerBtn" class="btnGhost">Fechar</button>
+    </div>
+
+    <div class="drawerSection">
+      <label class="fieldLabel">
+        <span>Motor de resolução</span>
+        <select id="providerSelect">
+          <option value="auto">Automático (melhor disponível)</option>
+          <option value="mock">Mock determinístico (offline)</option>
+        </select>
+      </label>
+      <small id="autoChainHint" style="display:block;margin-top:8px;color:var(--muted)"></small>
+    </div>
+
+    <div class="drawerSection">
+      <div class="rowBetween">
+        <strong style="font-size:14.5px">Monitoramento de custos &amp; quotas</strong>
+        <div style="display:flex;gap:6px">
+          <button type="button" id="refreshCostsBtn" class="btnGhost">Atualizar</button>
+          <button type="button" id="exportCostsBtn" class="btnGhost">JSON</button>
+        </div>
+      </div>
+
+      <div class="statsGrid">
+        <div class="statBox"><span>Chamadas</span><b id="statCalls">0</b></div>
+        <div class="statBox"><span>Sucesso / Erro</span><b id="statOkErr">0 / 0</b></div>
+        <div class="statBox"><span>Faturado USD</span><b id="statBilled">$0.000000</b></div>
+      </div>
+
+      <div class="tableWrap">
+        <table>
+          <thead>
+            <tr><th>Provedor / Modelo</th><th>OK/Err</th><th>RPM</th><th>Faturado</th></tr>
+          </thead>
+          <tbody id="costModelBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="drawerSection">
+      <details>
+        <summary style="cursor:pointer;font-size:13.5px;color:var(--muted)">Inspecionar código .tex da última execução</summary>
+        <pre id="rawTexBox" class="codeInspector">% Nenhum .tex gerado nesta sessão.</pre>
+      </details>
+      <details style="margin-top:8px">
+        <summary style="cursor:pointer;font-size:13.5px;color:var(--muted)">Inspecionar JSON da última execução</summary>
+        <pre id="rawJsonBox" class="codeInspector">{}</pre>
+      </details>
+    </div>
+  </div>
+</aside>
+
+<script src="app.js"></script>
+</body>
+</html>
