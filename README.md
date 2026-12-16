@@ -48,7 +48,24 @@ $env:GEMINI_API_KEY = "SUA_CHAVE_AQUI"
 
 - `.gitignore` exclui `.venv/`, `.env*`, `runs/`, `base/` e qualquer arquivo `*.sqlite*` ou `*.db`.
 - O log JSON (`SafeJsonLogger`) e o banco de custos (`usage_costs.sqlite`) registram apenas metadados técnicos e contagens de tokens/custos, sem corpo de documento ou chaves de API.
-- O workflow em `.github/workflows/ci.yml` executa `pytest tests -v` (Python 3.12) e `node --test tests/web.test.mjs` (Node 22) a cada push ou pull request em `main`.
+- O workflow em `.github/workflows/ci.yml` executa `pytest tests -v` (Python 3.12) e `node --test tests/web.test.mjs` (Node 22) em `push` e `pull_request` para `develop` e `main`.
+
+## Fluxo Git (Git Flow)
+
+- `main`: branch estável de produção (recebe apenas PRs validados vindos de `develop` ou `hotfix/*`).
+- `develop`: branch contínua de integração e testes (recebe PRs de `feature/*` e `fix/*`).
+
+```powershell
+# 1) Criar uma nova feature a partir de develop
+git checkout develop
+git pull origin develop
+git checkout -b feature/nome-curto
+
+# 2) Subir e abrir PR feature/* -> develop (CI roda no PR)
+git push -u origin feature/nome-curto
+
+# 3) Após validar em develop, abrir PR develop -> main no GitHub
+```
 
 ## Licença
 
