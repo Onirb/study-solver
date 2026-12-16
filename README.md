@@ -1,6 +1,30 @@
 # Study Solver
 
+[![CI](https://github.com/Onirb/study-solver/actions/workflows/ci.yml/badge.svg)](https://github.com/Onirb/study-solver/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/Python-3.12%2B-blue?logo=python&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-green)
+
 Aplicação E2E para estudo e resolução passo a passo de listas e questões de Cálculo, Física e Matemática com verificação simbólica/numérica e exportação em PDF via LaTeX.
+
+> **English summary:** End-to-end STEM problem solver that ingests PDFs, images, DOCX, Markdown, and LaTeX files, retrieves offline SQLite FTS5 study notes, routes across configured cloud/local LLMs with fallback, AST-verifies symbolic/numeric answers, and exports compiled LaTeX PDFs alongside a KaTeX web UI.
+
+## Visão geral
+
+| Foco | Evidência |
+| --- | --- |
+| Entrada & parsing | Suporte a `PDF` (nativo/escaneado), imagens, `DOCX`, `MD`, `TXT` e `TEX` via PyMuPDF e `python-docx` |
+| Roteamento & RAG | Descoberta automática de provedores configurados (`auto`), fallback entre modelos/provedores e consulta offline SQLite FTS5 |
+| Verificação matemática | Conferência AST para expressões numéricas (`eval`, `diff`, `partial`, `quad`) e derivadas simbólicas (`diff_sym`, `partial_sym`) |
+| Saída & observabilidade | Compilação `.tex → PDF` (`xelatex`/`pdflatex` ou fallback PyMuPDF), UI web com KaTeX, logs JSON seguros e tabela de custos SQLite |
+
+```mermaid
+flowchart LR
+  A[PDF / Imagem / DOCX / MD / TEX] --> B[PyMuPDF / python-docx]
+  B --> C[RAG SQLite FTS5]
+  C --> D[Auto Router: Gemini / Groq / OpenRouter / OpenAI / Ollama / Mock]
+  D --> E[Verificador AST]
+  E --> F[XeLaTeX / PDF + Interface Web KaTeX]
+```
 
 ## Principais recursos
 
@@ -25,6 +49,17 @@ $env:GEMINI_API_KEY = "SUA_CHAVE_AQUI"
 
 # 3) Iniciar servidor local + interface web (http://127.0.0.1:8787)
 .\.venv\Scripts\python.exe -m cli.main serve --port 8787
+```
+
+### Linux / macOS
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt pytest
+cp .env.example .env
+# Opcional: export GEMINI_API_KEY="SUA_CHAVE_AQUI"
+python -m cli.main serve --port 8787
 ```
 
 ## Comandos da CLI
